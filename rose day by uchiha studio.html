@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rose Day | uchiha studio</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Monsieur+La+Doulaise&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+
+    <!-- Import Map for Modern Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #0f0505; /* Deep dark base */
+            font-family: 'Montserrat', sans-serif;
+        }
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* Vignette for cinematic contrast */
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%);
+            z-index: 5;
+        }
+        .ui-overlay {
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #ffb7b2;
+            text-shadow: 0 0 10px rgba(255, 100, 100, 0.5);
+        }
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 50;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #d1001f;
+        }
+        /* Custom scrollbar for instructions if needed */
+        ::-webkit-scrollbar { width: 0px; }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loader">
+        <div class="text-4xl font-serif tracking-widest animate-pulse" style="font-family: 'Cinzel Decorative', cursive;">
+            Awakening Romance...
+        </div>
+    </div>
+
+    <!-- Vignette Overlay -->
+    <div class="vignette"></div>
+
+    <!-- 3D Scene -->
+    <div id="webgl-container"></div>
+
+    <!-- UI Overlay -->
+    <main class="ui-overlay w-full p-8">
+        <div class="w-full text-center">
+            <h1 class="text-3xl md:text-5xl opacity-90" style="font-family: 'Cinzel Decorative', cursive; color: #ff0a43;">
+                Happy Rose Day
+            </h1>
+        </div>
+        
+        <div class="text-center pb-10">
+            <p class="text-xs md:text-sm tracking-[0.3em] uppercase opacity-70 mb-2">Hover to Reveal</p>
+            <div class="text-2xl animate-bounce">♥</div>
+        </div>
+    </main>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- CONFIGURATION ---
+        const config = {
+            colors: {
+                background: 0x050102, // Very dark burgundy/black
+                fog: 0x0a0203,
+                cardOuter: 0x4a0410,  // Deep Velvet Red
+                cardInner: 0xffe6e6,  // Soft pale pink
+                rosePetal: 0xe60026,  // High saturation Red
+                roseEmissive: 0x330005, // Subtle inner glow
+                stem: 0x1a472a,       // Dark emerald green
+                gold: 0xffd700,
+                light: 0xffe6e6       // Warm light
+            }
+        };
+
+        // --- SCENE SETUP ---
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(config.colors.background);
+        scene.fog = new THREE.FogExp2(config.colors.fog, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 3, 12);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // High sharpness
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // High Contrast Tone Mapping
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        container.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 5;
+        controls.maxDistance = 20;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+        // --- LIGHTING (The "Hyper-Romantic" Contrast) ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.1); // Very dark ambient
+        scene.add(ambientLight);
+
+        // Main Spotlight (Dramatic shadows)
+        const mainSpot = new THREE.SpotLight(0xffe6e6, 2.5);
+        mainSpot.position.set(5, 10, 5);
+        mainSpot.angle = Math.PI / 6;
+        mainSpot.penumbra = 0.3;
+        mainSpot.castShadow = true;
+        mainSpot.shadow.bias = -0.0001;
+        mainSpot.shadow.mapSize.width = 2048; // Sharp shadows
+        mainSpot.shadow.mapSize.height = 2048;
+        scene.add(mainSpot);
+
+        // Rim Light (Blue/Purple tint for cold/warm contrast)
+        const rimLight = new THREE.SpotLight(0x6a0dad, 4);
+        rimLight.position.set(-5, 5, -5);
+        rimLight.lookAt(0, 0, 0);
+        scene.add(rimLight);
+
+        // Heartbeat Light (Inner Glow)
+        const heartLight = new THREE.PointLight(0xff0040, 0, 5); // Starts off
+        heartLight.position.set(0, 0.5, 0);
+        scene.add(heartLight);
+
+
+        // --- HELPERS ---
+        function createTextTexture(text, fontSize = 60, fontColor = "#4a0410") {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024; // Higher res for sharpness
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = "#fff0f5"; // Lavender blush background
+            ctx.fillRect(0, 0, 1024, 1024);
+            
+            ctx.font = `400 ${fontSize}px 'Monsieur La Doulaise', cursive`;
+            ctx.fillStyle = fontColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const lines = text.split('\n');
+            const lineHeight = fontSize * 1.2;
+            const startY = 512 - ((lines.length - 1) * lineHeight) / 2;
+
+            lines.forEach((line, index) => {
+                ctx.fillText(line, 512, startY + (index * lineHeight));
+            });
+            
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); // Sharp texture at angles
+            return tex;
+        }
+
+        // --- FLOOR ---
+        // Reflective dark floor
+        const floorGeo = new THREE.PlaneGeometry(100, 100);
+        const floorMat = new THREE.MeshPhysicalMaterial({ 
+            color: 0x050102,
+            roughness: 0.1,
+            metalness: 0.5,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // --- CARD ---
+        const cardGroup = new THREE.Group();
+        scene.add(cardGroup);
+        const cardW = 3.5, cardH = 5, cardD = 0.05;
+
+        const velvetMat = new THREE.MeshPhysicalMaterial({ 
+            color: config.colors.cardOuter,
+            roughness: 0.8, // Velvet look
+            metalness: 0.1,
+            sheen: 1.0,
+            sheenColor: 0xff0040
+        });
+
+        // Back
+        const backGeo = new THREE.BoxGeometry(cardW, cardH, cardD);
+        const msgTex = createTextTexture("My Dearest,\n\nIn the garden of life,\nyou are the most\nbeautiful bloom.\n\nForever Yours.", 70);
+        const backMats = [velvetMat, velvetMat, velvetMat, velvetMat, new THREE.MeshStandardMaterial({ map: msgTex }), velvetMat];
+        const backPanel = new THREE.Mesh(backGeo, backMats);
+        backPanel.castShadow = true;
+        backPanel.receiveShadow = true;
+
+        const hinge = new THREE.Group();
+        hinge.position.set(-cardW/2, 0, cardD/2);
+
+        const frontGeo = new THREE.BoxGeometry(cardW, cardH, cardD);
+        const coverTex = createTextTexture("Happy\nRose Day", 100, "#d1001f");
+        const frontMats = [
+            velvetMat, velvetMat, velvetMat, velvetMat, 
+            new THREE.MeshStandardMaterial({ map: coverTex }), 
+            new THREE.MeshStandardMaterial({ color: 0xfff0f5 })
+        ];
+        const frontPanel = new THREE.Mesh(frontGeo, frontMats);
+        frontPanel.position.set(cardW/2, 0, 0);
+        frontPanel.castShadow = true;
+        frontPanel.receiveShadow = true;
+
+        hinge.add(frontPanel);
+        backPanel.add(hinge);
+        cardGroup.add(backPanel);
+        cardGroup.position.set(0, 2.5, 0);
+
+        // --- REALISTIC ROSE (High Poly) ---
+        const roseGroup = new THREE.Group();
+        // Position rose relative to card inside
+        roseGroup.position.set(0, -1.5, 0.5); 
+        roseGroup.scale.set(0,0,0); 
+        cardGroup.add(roseGroup);
+
+        // Rose Material: Critical for "Sharpness" and "Hyper-Romantic" feel
+        const roseMat = new THREE.MeshPhysicalMaterial({
+            color: config.colors.rosePetal,
+            emissive: config.colors.roseEmissive, // Deep inner glow
+            roughness: 0.4,
+            metalness: 0.1,
+            clearcoat: 0.6, // Wet/Fresh look
+            clearcoatRoughness: 0.2,
+            side: THREE.DoubleSide
+        });
+
+        // Geometry: Cupped Petals
+        const petalGeo = new THREE.SphereGeometry(1, 32, 16, 0, 1.2, 0.2, 1.5); // Higher res
+        petalGeo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.5, 0));
+        petalGeo.applyMatrix4(new THREE.Matrix4().makeScale(0.5, 1, 0.7));
+
+        const petals = [];
+        const petalCount = 25;
+
+        for (let i = 0; i < petalCount; i++) {
+            const petal = new THREE.Mesh(petalGeo, roseMat);
+            const angle = i * 137.5 * (Math.PI / 180);
+            const radius = 0.08 * Math.sqrt(i);
+            
+            petal.position.set(Math.cos(angle) * radius, i * 0.04, Math.sin(angle) * radius);
+            petal.rotation.y = -angle + Math.PI/2;
+            
+            // Setup Animation Data
+            const initialTilt = 0.3 + (i * 0.05);
+            petal.rotation.x = initialTilt;
+            
+            petal.userData = {
+                closedRotX: initialTilt,
+                // Outer petals fall open dramatically
+                openRotX: i < 6 ? 0.3 : -0.8 - (i * 0.06), 
+                delay: i * 0.04
+            };
+
+            petal.castShadow = true;
+            petal.receiveShadow = true;
+            roseGroup.add(petal);
+            petals.push(petal);
+        }
+
+        // Stem & Thorns
+        class StemCurve extends THREE.Curve {
+            getPoint(t) {
+                return new THREE.Vector3(
+                    Math.sin(t * 3) * 0.2,
+                    t * 4,
+                    Math.cos(t * 2) * 0.2
+                );
+            }
+        }
+        const stemGeo = new THREE.TubeGeometry(new StemCurve(), 32, 0.06, 8, false);
+        const stemMat = new THREE.MeshStandardMaterial({ color: config.colors.stem, roughness: 0.7 });
+        const stem = new THREE.Mesh(stemGeo, stemMat);
+        stem.position.y = -3.5;
+        stem.castShadow = true;
+        roseGroup.add(stem);
+
+        // Leaves with detailed shape
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0,0);
+        leafShape.bezierCurveTo(0.2, 0.2, 0.2, 0.6, 0, 1);
+        leafShape.bezierCurveTo(-0.2, 0.6, -0.2, 0.2, 0, 0);
+        const leafBaseGeo = new THREE.ShapeGeometry(leafShape);
+        // Make it 3D-ish
+        const leafGeo = new THREE.ExtrudeGeometry(leafShape, { depth: 0.01, bevelEnabled: false });
+        
+        for(let j=0; j<2; j++) {
+            const leaf = new THREE.Mesh(leafGeo, stemMat);
+            leaf.scale.set(1.5, 1.5, 1.5);
+            leaf.position.set(j%2===0?0.2:-0.2, -2 + j*0.5, 0);
+            leaf.rotation.z = j%2===0 ? -0.8 : 0.8;
+            leaf.rotation.x = 0.5;
+            roseGroup.add(leaf);
+        }
+
+        // --- FLOATING HEARTS (Particle System) ---
+        const heartShape = new THREE.Shape();
+        heartShape.moveTo(0.25, 0.25);
+        heartShape.bezierCurveTo(0.25, 0.25, 0.20, 0, 0, 0);
+        heartShape.bezierCurveTo(-0.30, 0, -0.30, 0.35, -0.30, 0.35);
+        heartShape.bezierCurveTo(-0.30, 0.55, -0.10, 0.77, 0.25, 0.95);
+        heartShape.bezierCurveTo(0.60, 0.77, 0.80, 0.55, 0.80, 0.35);
+        heartShape.bezierCurveTo(0.80, 0.35, 0.80, 0, 0.50, 0);
+        heartShape.bezierCurveTo(0.35, 0, 0.25, 0.25, 0.25, 0.25);
+
+        const heartGeo = new THREE.ShapeGeometry(heartShape);
+        heartGeo.scale(0.05, 0.05, 0.05);
+
+        const hearts = [];
+        const heartMat = new THREE.MeshBasicMaterial({ color: 0xff0040, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+        
+        for(let i=0; i<40; i++) {
+            const heart = new THREE.Mesh(heartGeo, heartMat);
+            heart.position.set(
+                (Math.random() - 0.5) * 15,
+                Math.random() * 10,
+                (Math.random() - 0.5) * 10
+            );
+            heart.userData = {
+                speed: 0.005 + Math.random() * 0.01,
+                offset: Math.random() * 100
+            };
+            scene.add(heart);
+            hearts.push(heart);
+        }
+
+        // --- ANIMATION CONTROLLER ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let isHovered = false;
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects([backPanel, frontPanel], true);
+
+            if (intersects.length > 0) {
+                if (!isHovered) { isHovered = true; openSequence(); }
+            } else {
+                if (isHovered) { isHovered = false; closeSequence(); }
+            }
+        });
+
+        // GSAP Timelines
+        const tl = gsap.timeline({ paused: true });
+
+        // 1. Open Card
+        tl.to(hinge.rotation, { y: -2.0, duration: 1.8, ease: "power3.inOut" }, 0);
+        
+        // 2. Grow Rose
+        tl.to(roseGroup.scale, { x: 1.3, y: 1.3, z: 1.3, duration: 1.2, ease: "back.out(1.4)" }, 0.3);
+        tl.to(roseGroup.position, { z: 1.8, y: 0.5, duration: 1.5, ease: "power2.inOut" }, 0.3);
+
+        // 3. Unfurl Petals
+        petals.forEach(p => {
+            tl.to(p.rotation, {
+                x: p.userData.openRotX,
+                duration: 2.5,
+                ease: "power4.out" // Slow, dramatic ending
+            }, 0.8 + p.userData.delay);
+        });
+
+        // 4. Ignite Heartbeat
+        tl.to(heartLight, { intensity: 2, duration: 1 }, 1);
+
+        function openSequence() {
+            // Dramatic Camera Move
+            gsap.to(camera.position, { x: 2, y: 4, z: 8, duration: 2, ease: "power2.inOut" });
+            tl.play();
+        }
+
+        function closeSequence() {
+            gsap.to(camera.position, { x: 0, y: 3, z: 12, duration: 2, ease: "power2.inOut" });
+            tl.reverse();
+        }
+
+        // --- LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            
+            controls.update();
+            renderer.render(scene, camera);
+
+            // 1. Floating Hearts Animation
+            hearts.forEach(h => {
+                h.position.y += h.userData.speed;
+                h.rotation.y = Math.sin(time + h.userData.offset) * 0.5;
+                h.rotation.z = Math.cos(time * 0.5 + h.userData.offset) * 0.2;
+                if(h.position.y > 10) h.position.y = -2;
+            });
+
+            // 2. Heartbeat Light
+            if (isHovered) {
+                heartLight.intensity = 1.5 + Math.sin(time * 3) * 0.8; // Pulse
+                roseGroup.rotation.z = Math.sin(time * 0.5) * 0.05; // Gentle sway
+            }
+
+            // 3. Card Idle Float
+            if (!isHovered) {
+                cardGroup.rotation.y = Math.sin(time * 0.3) * 0.1;
+                cardGroup.position.y = 2.5 + Math.sin(time * 0.8) * 0.1;
+            }
+        }
+
+        animate();
+
+        // --- RESIZE ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Remove Loader
+        window.onload = () => {
+            gsap.to("#loader", { opacity: 0, duration: 1, onComplete: () => {
+                document.getElementById('loader').style.display = 'none';
+            }});
+        };
+    </script>
+</body>
+</html>
